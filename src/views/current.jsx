@@ -7,8 +7,8 @@ import Temp from '../partials/temp'
 
 const Current = ({...props}) => {
   // Set our variables
-  let temp = props.data.currently.temperature
-  let summary = props.data.currently.summary
+  let temp = props.data.current.temperature
+  let summary = props.data.current.summary
 
   return (
     <div className="view--current">

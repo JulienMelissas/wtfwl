@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wtfwl",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  // The website: `yarn build` in the repo root writes it to ../build.
+  "assets": {
+    "directory": "../build",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/v1/*"]
+  },
+  // Protects the weather API quota. Only requests that miss the cache count.
+  "ratelimits": [
+    { "name": "UPSTREAM_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
+  ]
+  // Secrets, set with `npx wrangler secret put <NAME>`:
+  //   PIRATE_WEATHER_API_KEY   main provider
+  //   VISUAL_CROSSING_API_KEY  backup provider (optional)
+}

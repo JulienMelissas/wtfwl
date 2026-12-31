@@ -5,7 +5,7 @@ import {
 
 const Forecast = ({...props}) => {
   // Set our variables
-  let summary = props.data.daily.summary
+  let summary = props.data.week.summary
 
   // Return the template
   return (

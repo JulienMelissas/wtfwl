@@ -1,47 +1,52 @@
 import React from 'react'
 
-import fetchJsonp from 'fetch-jsonp';
-
-// Set the WEATHER API KEY
-const WEATHER_API_KEY = process.env.REACT_APP_WEATHER_API_KEY
-
 class WeatherProvider extends React.Component {
   state = {
     fetchingWeather: true,
-    weatherData: false,
-    error: false,
+    weatherData: null,
+    error: null,
   }
 
-  getWeather = function (apikey, endpoint, latitude, longitude) {
-    fetchJsonp(`https://api.darksky.net/forecast/${apikey}/${latitude},${longitude}/?exclude=minutely,hourly`)
-      .then(response => response.json())
-      .then(data => this.setState({weatherData: data}))
-      .catch(error => this.setState({error: error}))
+  // Goes up with every request, so late answers to old ones can be ignored
+  requestId = 0
 
-    this.setState({fetchingWeather: false})
-  }
-
-  componentWillMount () {
-    if (WEATHER_API_KEY) {
-      if (this.props.latitude && this.props.longitude) {
-        this.getWeather(WEATHER_API_KEY, this.props.endpoint, this.props.latitude, this.props.longitude)
+  getWeather = () => {
+    const {latitude, longitude} = this.props
+    const requestId = ++this.requestId
+    const update = (state) => {
+      if (requestId === this.requestId) {
+        this.setState({fetchingWeather: false, ...state})
       }
-    } else {
-      console.warn('You need to have a valid Dark Sky API KEY added using the env variable REACT_APP_WEATHER_API_KEY')
     }
+
+    this.setState({fetchingWeather: true, weatherData: null, error: null})
+
+    fetch(`/v1/weather?lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}`)
+      .then(response => response.json().then(body => {
+        if (!response.ok) {
+          throw body.error
+        }
+        update({weatherData: body})
+      }))
+      .catch(error => update({error: (error && error.code) || 'weather_unavailable'}))
+  }
+
+  componentDidMount () {
+    this.getWeather()
+  }
+
+  componentDidUpdate (prevProps) {
+    if (prevProps.latitude !== this.props.latitude || prevProps.longitude !== this.props.longitude) {
+      this.getWeather()
+    }
+  }
+
+  componentWillUnmount () {
+    this.requestId++
   }
 
   render () {
-    if (!this.props.render) {
-      return null
-    }
-    return (
-      this.props.render({
-        fetchingWeather: this.state.fetchingWeather,
-        weatherData: this.state.weatherData,
-        error: this.state.error,
-      }) || null
-    )
+    return this.props.render({...this.state, retry: this.getWeather})
   }
 }
 

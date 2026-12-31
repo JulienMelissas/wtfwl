@@ -1,3 +1,31 @@
+# What The Fuck Is The Weather Like?
+
+One Cloudflare Worker serves the website and its weather API:
+
+- `src/` is the React website. `yarn build` writes it to `build/`.
+- `worker/` is the API, `GET /v1/weather?lat=&lon=&units=us|si`. It gets forecasts from
+  [Pirate Weather](https://pirateweather.net/), falls back to
+  [Visual Crossing](https://www.visualcrossing.com/), and caches them for 15 minutes.
+
+## Run it locally
+
+1. Run `yarn install`, then `npm install --prefix worker`.
+2. Copy `worker/.dev.vars.example` to `worker/.dev.vars` and add your API keys.
+3. Run `yarn build` once, then `npm --prefix worker run dev` for the API and the built site on port 8787.
+4. To work on the website with live reload, also run `yarn start` and use port 3000.
+
+Test the API with `npm --prefix worker test` and `npm --prefix worker run typecheck`.
+
+## Deploy
+
+From `worker/`, the first time only: `npx wrangler login`, then `npx wrangler secret put PIRATE_WEATHER_API_KEY`
+and, for the backup, `npx wrangler secret put VISUAL_CROSSING_API_KEY`.
+
+Then run `yarn deploy` from the repo root. Use a custom domain, because Cloudflare doesn't cache
+forecasts on `workers.dev` addresses.
+
+## Create React App docs
+
 This project was bootstrapped with [Create React App](https://github.com/facebookincubator/create-react-app).
 
 Below you will find some information on how to perform common tasks.<br>

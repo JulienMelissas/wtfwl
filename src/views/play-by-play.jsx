@@ -3,15 +3,14 @@ import {
   Link,
 } from 'react-router-dom'
 
-import Moment from 'react-moment'
-
 import Temp from '../partials/temp'
 
 const Day = ({...props}) => {
-  let day = <Moment date={props.data.time * 1000} format="dddd"/>
+  // Noon, so the time zone can't push it onto another day
+  let day = new Date(`${props.data.date}T12:00:00`).toLocaleDateString('en-US', {weekday: 'long'})
   let summary = props.data.summary
-  let temperatureHigh = props.data.temperatureHigh
-  let temperatureLow = props.data.temperatureLow
+  let temperatureHigh = props.data.high
+  let temperatureLow = props.data.low
 
   return (
     <p className="day">
@@ -23,7 +22,7 @@ const Day = ({...props}) => {
 
 const PlayByPlay = ({...props}) => {
   // Set our variables
-  let days = props.data.daily.data
+  let days = props.data.days
 
   // Return the template
   return (
