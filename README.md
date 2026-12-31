@@ -11,8 +11,9 @@ One Cloudflare Worker serves the website and its weather API:
 
 1. Run `yarn install`, then `npm install --prefix worker`.
 2. Copy `worker/.dev.vars.example` to `worker/.dev.vars` and add your API keys.
-3. Run `yarn build` once, then `npm --prefix worker run dev` for the API and the built site on port 8787.
-4. To work on the website with live reload, also run `yarn start` and use port 3000.
+3. Copy `.env.example` to `.env.local` and add your Google Maps key, which place search needs.
+4. Run `yarn build` once, then `npm --prefix worker run dev` for the API and the built site on port 8787.
+5. To work on the website with live reload, also run `yarn start` and use port 3000.
 
 Test the API with `npm --prefix worker test` and `npm --prefix worker run typecheck`.
 
