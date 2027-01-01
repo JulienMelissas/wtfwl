@@ -38,7 +38,8 @@ body {
   line-height: 1.5;
 }
 
-.info a {
+.info a,
+.info button {
   font-weight: bold;
 }
 

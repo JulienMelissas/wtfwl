@@ -13,7 +13,7 @@ export interface Cloudflare {
   env: Env;
   ctx: Pick<ExecutionContext, "waitUntil">;
   /** Roughly where the visitor is, from their IP address. */
-  cf?: Pick<IncomingRequestCfProperties, "latitude" | "longitude">;
+  cf?: Pick<IncomingRequestCfProperties, "country" | "latitude" | "longitude">;
 }
 
 /** Set for every request in workers/app.ts. */

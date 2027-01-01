@@ -11,6 +11,10 @@ export default defineConfig({
     name: "wtfwl",
     compatibilityDate: "2026-12-01",
     entrypoint,
+    domains: ["whatthefuckistheweatherlike.com"],
+    // Only previews use workers.dev
+    workersDev: false,
+    previewUrls: true,
     observability: { enabled: true },
     env: {
       PIRATE_WEATHER_API_KEY: bindings.secret(),
