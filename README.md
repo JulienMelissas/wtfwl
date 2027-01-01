@@ -34,7 +34,7 @@ Cloudflare builds this from GitHub. Pushing to `master` deploys the site, and pu
 | Deploy command | `npm run deploy` |
 | Preview command | `npx cf previews deploy` |
 
-Then add the API keys above as secrets in the Worker's **Settings > Variables and Secrets**, for both Production and Previews Base. Previews copy the Previews Base keys when they're created, so later changes only reach new ones.
+Then add the API keys above as secrets in the Worker's **Settings > Variables and Secrets**, for both Production and Previews Base. Previews copy the Previews Base keys when they're created, so later changes only reach new ones. If a preview has missing or old keys, delete it and push again.
 
 The Worker's own settings are in `cloudflare.config.ts`. To deploy from your computer instead with [`cf`](https://developers.cloudflare.com/cf/), Cloudflare's CLI, and the keys from your `.dev.vars`:
 
