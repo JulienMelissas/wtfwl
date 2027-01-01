@@ -31,13 +31,12 @@ Cloudflare builds this from GitHub. Pushing to `master` deploys the site, and pu
 | Setting | Value |
 |---|---|
 | Build command | Leave empty, the other commands build the site |
-| Deploy command | `npm run deploy -- --secrets-file .dev.vars.example` |
-| Preview command | `npx cf previews deploy --secrets-file .dev.vars.example` |
-| Build variables and secrets | The API keys above, as secrets |
+| Deploy command | `npm run deploy` |
+| Preview command | `npx cf previews deploy` |
 
-`.dev.vars.example` only tells [`cf`](https://developers.cloudflare.com/cf/), Cloudflare's CLI, which keys to upload. Their values come from the build secrets.
+Then add the API keys above as secrets in the Worker's **Settings > Variables and Secrets**, for both Production and Previews Base. Previews copy the Previews Base keys when they're created, so later changes only reach new ones.
 
-The Worker's own settings are in `cloudflare.config.ts`. To deploy from your computer instead, with the keys from your `.dev.vars`:
+The Worker's own settings are in `cloudflare.config.ts`. To deploy from your computer instead with [`cf`](https://developers.cloudflare.com/cf/), Cloudflare's CLI, and the keys from your `.dev.vars`:
 
 ```sh
 npx cf auth login
