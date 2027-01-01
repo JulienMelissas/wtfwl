@@ -26,19 +26,22 @@ Before pushing, run `npm run lint`, `npm run typecheck` and `npm test`. To try t
 
 ## Deployment
 
-This uses [`cf`](https://developers.cloudflare.com/cf/), Cloudflare's CLI. Settings are in `cloudflare.config.ts`.
+Cloudflare builds this from GitHub. Pushing to `master` deploys the site, and pushing to any other branch deploys a preview, linked from its pull request. To set that up, create a Worker named `wtfwl` from this repo in the Cloudflare dashboard, with these build settings:
 
-The first time, log in, then deploy with the keys from your `.dev.vars`:
+| Setting | Value |
+|---|---|
+| Build command | Leave empty, the other commands build the site |
+| Deploy command | `npm run deploy -- --secrets-file .dev.vars.example` |
+| Preview command | `npx cf previews deploy --secrets-file .dev.vars.example` |
+| Build variables and secrets | The API keys above, as secrets |
+
+`.dev.vars.example` only tells [`cf`](https://developers.cloudflare.com/cf/), Cloudflare's CLI, which keys to upload. Their values come from the build secrets.
+
+The Worker's own settings are in `cloudflare.config.ts`. To deploy from your computer instead, with the keys from your `.dev.vars`:
 
 ```sh
 npx cf auth login
 npm run deploy -- --secrets-file .dev.vars
-```
-
-After that, `npm run deploy` is enough, because Cloudflare keeps the keys. The optional backup key has to be added separately, once the Worker exists. Deploy again afterwards:
-
-```sh
-npx cf workers secrets update VISUAL_CROSSING_API_KEY --worker wtfwl
 ```
 
 Use a custom domain: Cloudflare doesn't cache forecasts on `workers.dev` addresses.
