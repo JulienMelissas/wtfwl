@@ -26,7 +26,20 @@ Before pushing, run `npm run lint`, `npm run typecheck` and `npm test`. To try t
 
 ## Deployment
 
-The first time, run `npx wrangler login`, then `npx wrangler secret put <NAME>` for each key. After that, run `npm run deploy`.
+This uses [`cf`](https://developers.cloudflare.com/cf/), Cloudflare's CLI. Settings are in `cloudflare.config.ts`.
+
+The first time, log in, then deploy with the keys from your `.dev.vars`:
+
+```sh
+npx cf auth login
+npm run deploy -- --secrets-file .dev.vars
+```
+
+After that, `npm run deploy` is enough, because Cloudflare keeps the keys. The optional backup key has to be added separately, once the Worker exists. Deploy again afterwards:
+
+```sh
+npx cf workers secrets update VISUAL_CROSSING_API_KEY --worker wtfwl
+```
 
 Use a custom domain: Cloudflare doesn't cache forecasts on `workers.dev` addresses.
 

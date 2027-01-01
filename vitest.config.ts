@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [
     cloudflareTest({
       // Runs the tests in Cloudflare's runtime, with its real cache and rate limiter
-      wrangler: { configPath: "./wrangler.jsonc" },
+      config: true,
       miniflare: {
         bindings: {
           PIRATE_WEATHER_API_KEY: "pirate-key",
