@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 
 import { action } from "~/routes/units";
+import { getUnits } from "~/units";
 
 const submit = (headers: HeadersInit) =>
   action({
@@ -27,4 +28,17 @@ test.each([
   expect(response.status).toBe(303);
   expect(response.headers.get("Location")).toBe(path);
   expect(response.headers.get("Set-Cookie")).toMatch(/^units=si; /);
+});
+
+test.each([
+  ["US", "", "us"],
+  ["PR", "", "us"],
+  ["CA", "", "si"],
+  ["GB", "", "si"],
+  [undefined, "", "us"],
+  ["GB", "units=us", "us"],
+  ["US", "units=si", "si"],
+] as const)("in %s with the cookie %j, uses %s", (country, Cookie, units) => {
+  const request = new Request("https://example.com/", { headers: { Cookie } });
+  expect(getUnits(request, { country })).toBe(units);
 });

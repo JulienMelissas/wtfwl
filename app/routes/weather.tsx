@@ -12,11 +12,12 @@ import type { Route } from "./+types/weather";
 
 /** Loads the weather for all of the screens below it. */
 export const loader = async ({ context, params, request }: Route.LoaderArgs) => {
+  const cloudflare = context.get(cloudflareContext);
   try {
     const query = parseQuery(
-      new URLSearchParams({ lat: params.latitude, lon: params.longitude, units: getUnits(request) })
+      new URLSearchParams({ lat: params.latitude, lon: params.longitude, units: getUnits(request, cloudflare.cf) })
     );
-    return (await getWeather(query, request, context.get(cloudflareContext))).weather;
+    return (await getWeather(query, request, cloudflare)).weather;
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     // Not a real location, so not a real page
