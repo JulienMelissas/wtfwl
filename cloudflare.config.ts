@@ -1,0 +1,25 @@
+import { bindings, defineConfig } from "cf/config";
+
+import * as entrypoint from "./workers/app.ts" with { type: "cf-worker" };
+
+/** Requests per visitor per minute, to protect the API quotas. */
+const perMinute = (namespace: string, limit: number) =>
+  bindings.rateLimit({ namespace, simple: { limit, period: 60 } });
+
+export default defineConfig({
+  worker: {
+    name: "wtfwl",
+    compatibilityDate: "2026-12-01",
+    entrypoint,
+    observability: { enabled: true },
+    env: {
+      PIRATE_WEATHER_API_KEY: bindings.secret(),
+      GOOGLE_PLACES_API_KEY: bindings.secret(),
+      // VISUAL_CROSSING_API_KEY is left out because it's optional, and secrets listed here are required
+
+      // Forecasts that come from the cache don't count
+      WEATHER_LIMIT: perMinute("1001", 10),
+      PLACES_LIMIT: perMinute("1002", 30),
+    },
+  },
+});

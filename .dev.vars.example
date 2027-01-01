@@ -1,0 +1,6 @@
+# Copy to .dev.vars for local development. Never commit the copy.
+PIRATE_WEATHER_API_KEY=
+# Place search. Allow only "Places API (New)", with no website restriction.
+GOOGLE_PLACES_API_KEY=
+# Optional backup for when Pirate Weather is down
+VISUAL_CROSSING_API_KEY=
