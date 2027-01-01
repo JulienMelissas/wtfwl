@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [
     cloudflareTest({
-      // Runs the tests in Cloudflare's runtime, with its real cache and rate limiter
+      // Runs the tests in Cloudflare's runtime, with its real KV and rate limiter
       config: true,
       miniflare: {
         bindings: {

@@ -45,7 +45,7 @@ npm run deploy -- --secrets-file .dev.vars
 
 Turn on **Always Use HTTPS** for the domain, under **SSL/TLS > Edge Certificates**. Search, location and the units setting need it.
 
-Use a custom domain: Cloudflare doesn't cache forecasts on `workers.dev` addresses.
+Forecasts are cached in Workers KV. Production and previews each have their own namespace, set in `cloudflare.config.ts`.
 
 ## API
 

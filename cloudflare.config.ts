@@ -6,7 +6,7 @@ import * as entrypoint from "./workers/app.ts" with { type: "cf-worker" };
 const perMinute = (namespace: string, limit: number) =>
   bindings.rateLimit({ namespace, simple: { limit, period: 60 } });
 
-export default defineConfig({
+export default defineConfig(({ isPreview }) => ({
   worker: {
     name: "wtfwl",
     compatibilityDate: "2026-12-01",
@@ -21,9 +21,14 @@ export default defineConfig({
       GOOGLE_PLACES_API_KEY: bindings.secret(),
       // VISUAL_CROSSING_API_KEY is left out because it's optional, and secrets listed here are required
 
+      // Previews have their own, so they can't change what the live site shows
+      WEATHER_CACHE: bindings.kv({
+        id: isPreview ? "PREVIEW_ID" : "PRODUCTION_ID",
+      }),
+
       // Forecasts that come from the cache don't count
       WEATHER_LIMIT: perMinute("1001", 10),
       PLACES_LIMIT: perMinute("1002", 30),
     },
   },
-});
+}));

@@ -9,9 +9,6 @@ const FRESH_SECONDS = 15 * 60;
 /** How long an old forecast stays available in case every provider is down. */
 const KEEP_SECONDS = 6 * 60 * 60;
 
-// workers-types has this, but the DOM's types hide it
-const cache = () => (caches as unknown as { default: Cache }).default;
-
 export function parseQuery(params: URLSearchParams): Query {
   const units = params.get("units") ?? "us";
   if (units !== "us" && units !== "si") {
@@ -38,11 +35,13 @@ export async function getWeather(
   request: Request,
   { env, ctx }: Cloudflare
 ): Promise<{ weather: WeatherResponse; maxAge: number }> {
-  const cacheKey = new URL(
-    `/v1/_cache/weather/${query.units}/${query.latitude},${query.longitude}`,
-    request.url
-  ).href;
-  const cached = (await (await cache().match(cacheKey))?.json()) as WeatherResponse | undefined;
+  const cacheKey = `weather/v1/${query.units}/${query.latitude},${query.longitude}`;
+  // The weather still works without the cache, such as when its daily limit is used up
+  const cacheFailed = (error: unknown) => {
+    console.error(`Weather cache failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    return null;
+  };
+  const cached = await env.WEATHER_CACHE.get<WeatherResponse>(cacheKey, "json").catch(cacheFailed);
   if (cached) {
     const age = (Date.now() - Date.parse(cached.fetchedAt)) / 1000;
     if (age < FRESH_SECONDS) return { weather: cached, maxAge: Math.ceil(FRESH_SECONDS - age) };
@@ -53,10 +52,7 @@ export async function getWeather(
 
     const weather = await fetchFromProviders(query, env);
     ctx.waitUntil(
-      cache().put(
-        cacheKey,
-        Response.json(weather, { headers: { "Cache-Control": `max-age=${KEEP_SECONDS}` } })
-      )
+      env.WEATHER_CACHE.put(cacheKey, JSON.stringify(weather), { expirationTtl: KEEP_SECONDS }).catch(cacheFailed)
     );
     return { weather, maxAge: FRESH_SECONDS };
   } catch (error) {
