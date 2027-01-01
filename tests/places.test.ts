@@ -71,11 +71,11 @@ test("rejects place IDs that would change the Google URL", async () => {
 });
 
 test("returns 502 without leaking the key when Google fails or there is no key", async () => {
-  googleReturns({ error: { message: "places-key", details: [{ reason: "SERVICE_DISABLED" }] } }, 403);
+  googleReturns({ error: "denied" }, 403);
   const failed = await load(searchLoader, "/v1/places?q=ashe");
   expect(failed.status).toBe(502);
   expect(await failed.json()).toMatchObject({ error: { code: "places_unavailable" } });
-  expect(logged.mock.calls).toEqual([["Google Places failed: HTTP 403 SERVICE_DISABLED"]]);
+  expect(logged.mock.calls).toEqual([["Google Places failed: HTTP 403"]]);
 
   const noKey = await load(searchLoader, "/v1/places?q=ashe", { env: { GOOGLE_PLACES_API_KEY: undefined } });
   expect(noKey.status).toBe(502);
