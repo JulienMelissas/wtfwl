@@ -8,7 +8,7 @@ export const UnitsSwitch = ({ units }: { units: Units }) => {
   return (
     <fetcher.Form method="post" action="/units">
       <button name="units" value={units === "us" ? "si" : "us"}>
-        {units === "us" ? "I speak Celsius." : "I speak Fahrenheit."}
+        {units === "us" ? "Give me celsius" : "Give me freedom units"}
       </button>
     </fetcher.Form>
   );
