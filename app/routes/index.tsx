@@ -10,9 +10,9 @@ export default function Index() {
   const [finding, setFinding] = useState<"idle" | "busy" | "failed">("idle");
   const [searching, setSearching] = useState(false);
 
-  // Two decimals is about 1 km, which is plenty for weather
+  // Three decimals is about 100 m, the same as the server rounds to
   const goTo = ({ latitude, longitude }: PlaceResponse) =>
-    navigate(`/${latitude.toFixed(2)}/${longitude.toFixed(2)}`);
+    navigate(`/${latitude.toFixed(3)}/${longitude.toFixed(3)}`);
 
   const findMe = () => {
     if (!navigator.geolocation) return setFinding("failed");
