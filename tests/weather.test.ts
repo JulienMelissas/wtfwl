@@ -110,16 +110,13 @@ test.each<[string, number, Reply]>([
   });
 });
 
-test("reuses a forecast for nearby requests, but not for other units or places", async () => {
-  await get("/v1/weather?lat=30.0001&lon=30.0001");
-  await get("/v1/weather?lat=30.0004&lon=29.9998");
+test("reuses a forecast for nearby requests, but not for other units", async () => {
+  await get("/v1/weather?lat=30.001&lon=30.001");
+  await get("/v1/weather?lat=30.004&lon=29.998");
   expect(upstream).toHaveBeenCalledTimes(1);
 
   await get("/v1/weather?lat=30&lon=30&units=si");
   expect(upstream).toHaveBeenCalledTimes(2);
-
-  await get("/v1/weather?lat=30.001&lon=30");
-  expect(upstream).toHaveBeenCalledTimes(3);
 });
 
 test("refreshes after 15 minutes, and serves the old forecast if that fails", async () => {

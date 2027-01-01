@@ -24,13 +24,13 @@ export function parseQuery(params: URLSearchParams): Query {
   };
 }
 
-/** Three decimals is about 100 m: finer than the forecasts, and close neighbours share a cache entry. */
+/** Two decimals is about 1 km: finer than the forecasts, and neighbours share a cache entry. */
 function coordinate(value: string | null, max: number, name: string): number {
   const number = value?.trim() ? Number(value) : NaN;
   if (!(Math.abs(number) <= max)) {
     throw new ApiError(400, "invalid_location", `${name} must be a number from -${max} to ${max}.`);
   }
-  return Math.round(number * 1000) / 1000 + 0; // + 0 turns -0 into 0
+  return Math.round(number * 100) / 100 + 0; // + 0 turns -0 into 0
 }
 
 export async function getWeather(
