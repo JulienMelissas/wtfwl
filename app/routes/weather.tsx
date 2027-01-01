@@ -1,4 +1,6 @@
-import { data, isRouteErrorResponse, Link, Outlet, useRouteLoaderData } from "react-router";
+import { useEffect, useState } from "react";
+import { data, isRouteErrorResponse, Link, Outlet, PrefetchPageLinks, useRouteLoaderData } from "react-router";
+import type { ShouldRevalidateFunctionArgs } from "react-router";
 
 import { cloudflareContext } from "~/context";
 import { Fucked } from "~/components/Fucked";
@@ -22,12 +24,31 @@ export const loader = async ({ context, params, request }: Route.LoaderArgs) => 
   }
 };
 
+/** Moving between the screens keeps the weather that's already there. */
+export const shouldRevalidate = ({
+  currentParams, nextParams, formMethod, defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) =>
+  !formMethod && currentParams.latitude === nextParams.latitude && currentParams.longitude === nextParams.longitude
+    ? false
+    : defaultShouldRevalidate;
+
 export function useWeather() {
   return useRouteLoaderData<typeof loader>("routes/weather")!;
 }
 
-export default function Weather() {
-  return <Outlet />;
+export default function Weather({ params }: Route.ComponentProps) {
+  const path = `/${params.latitude}/${params.longitude}`;
+  // In the server's HTML, these links would load the weather again too
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => setLoaded(true), []);
+
+  return (
+    <>
+      <Outlet />
+      {/* Loads the other screens' code, so they still open if the connection drops */}
+      {loaded && ["", "/forecast", "/play-by-play"].map((screen) => <PrefetchPageLinks key={screen} page={path + screen} />)}
+    </>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {

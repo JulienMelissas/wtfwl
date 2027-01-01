@@ -22,7 +22,7 @@ export const visualCrossing: Provider = {
         summary: text(data.currentConditions?.conditions, "current summary"),
       },
       week: { summary: text(data.description, "week summary") },
-      days: list(data.days, "days").map((day) => ({
+      days: list(data.days, "days", (day) => ({
         date: text(day.datetime, "day date"),
         summary: text(day.description, "day summary"),
         high: number(day.tempmax, "day high"),

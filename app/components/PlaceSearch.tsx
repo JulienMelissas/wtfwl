@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import type { PlaceResponse, PlacesResponse } from "~/types";
 
@@ -15,10 +15,23 @@ export const PlaceSearch = ({ onSelect }: { onSelect: (place: PlaceResponse) => 
   const [session] = useState(() => crypto.randomUUID());
   const [query, setQuery] = useState("");
   const [places, setPlaces] = useState<PlacesResponse["places"]>([]);
+  // What the places are for, which is behind the input while someone types
+  const [placesQuery, setPlacesQuery] = useState("");
+  // Enter was pressed before the places for the current text arrived
+  const submitted = useRef(false);
   const [active, setActive] = useState(0);
   const [message, setMessage] = useState("");
 
+  const select = async (id: string) => {
+    try {
+      onSelect(await getJson<PlaceResponse>(`/v1/places/${id}?${new URLSearchParams({ session })}`));
+    } catch {
+      setMessage("Search is fucked right now.");
+    }
+  };
+
   useEffect(() => {
+    submitted.current = false;
     const q = query.trim();
     if (q.length < 2) {
       setPlaces([]);
@@ -32,8 +45,10 @@ export const PlaceSearch = ({ onSelect }: { onSelect: (place: PlaceResponse) => 
         const params = new URLSearchParams({ q, session });
         const { places } = await getJson<PlacesResponse>(`/v1/places?${params}`, controller.signal);
         setPlaces(places);
+        setPlacesQuery(q);
         setActive(0);
         setMessage(places.length ? "" : "Never fucking heard of it.");
+        if (submitted.current && places[0]) select(places[0].id);
       } catch {
         if (controller.signal.aborted) return;
         setPlaces([]);
@@ -47,14 +62,6 @@ export const PlaceSearch = ({ onSelect }: { onSelect: (place: PlaceResponse) => 
     };
   }, [query, session]);
 
-  const select = async (id: string) => {
-    try {
-      onSelect(await getJson<PlaceResponse>(`/v1/places/${id}?${new URLSearchParams({ session })}`));
-    } catch {
-      setMessage("Search is fucked right now.");
-    }
-  };
-
   const onKeyDown = (event: KeyboardEvent) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!step || !places.length) return;
@@ -66,7 +73,8 @@ export const PlaceSearch = ({ onSelect }: { onSelect: (place: PlaceResponse) => 
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (places[active]) select(places[active].id);
+        if (placesQuery !== query.trim()) submitted.current = true;
+        else if (places[active]) select(places[active].id);
       }}
     >
       <input

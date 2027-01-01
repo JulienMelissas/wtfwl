@@ -7,7 +7,7 @@ import type { Route } from "./+types/places";
 /** GET /v1/places?q=&session= */
 export const loader = ({ context, request }: Route.LoaderArgs) =>
   respond(async () =>
-    Response.json(await searchPlaces(request, context.get(cloudflareContext).env), {
+    Response.json(await searchPlaces(request, context.get(cloudflareContext)), {
       headers: { "Cache-Control": "no-store" },
     })
   );

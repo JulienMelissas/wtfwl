@@ -1,6 +1,6 @@
 import { ApiError, limitRequests } from "./api";
 import { getJson, number, text } from "./http";
-import type { Env } from "~/context";
+import type { Cloudflare, Env } from "~/context";
 import type { PlaceResponse, PlacesResponse } from "~/types";
 
 // https://developers.google.com/maps/documentation/places/web-service/place-autocomplete
@@ -16,7 +16,15 @@ function parseSession(params: URLSearchParams): string | undefined {
   return session;
 }
 
-export async function searchPlaces(request: Request, env: Env): Promise<PlacesResponse> {
+/** Without this, Google favors places near Cloudflare's server. Rounded to about 10 km. */
+function nearVisitor(cf: Cloudflare["cf"]) {
+  if (!cf?.latitude || !cf.longitude) return undefined;
+  const round = (value: string) => Math.round(Number(value) * 10) / 10;
+  const center = { latitude: round(cf.latitude), longitude: round(cf.longitude) };
+  return { circle: { center, radius: 50_000 } };
+}
+
+export async function searchPlaces(request: Request, { env, cf }: Cloudflare): Promise<PlacesResponse> {
   const params = new URL(request.url).searchParams;
   const input = params.get("q")?.trim() ?? "";
   if (input.length < 2 || input.length > 100) {
@@ -31,7 +39,7 @@ export async function searchPlaces(request: Request, env: Env): Promise<PlacesRe
       "X-Goog-FieldMask":
         "suggestions.placePrediction.placeId,suggestions.placePrediction.structuredFormat",
     },
-    body: JSON.stringify({ input, sessionToken }),
+    body: JSON.stringify({ input, sessionToken, locationBias: nearVisitor(cf) }),
   });
 
   // Google leaves out `suggestions` when nothing matches

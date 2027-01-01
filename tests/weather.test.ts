@@ -110,6 +110,16 @@ test.each<[string, number, Reply]>([
   });
 });
 
+test("leaves out days with missing values", async () => {
+  const [day] = PIRATE.daily.data;
+  const days = [day, { ...day, temperatureLow: -999 }, { ...day, summary: undefined }];
+  pirate = () => Response.json({ ...PIRATE, daily: { ...PIRATE.daily, data: days } });
+
+  const body = await (await get("/v1/weather?lat=14&lon=20")).json() as WeatherResponse;
+  expect(body.attribution.name).toBe("Pirate Weather");
+  expect(body.days).toHaveLength(1);
+});
+
 test("reuses a forecast for nearby requests, but not for other units", async () => {
   await get("/v1/weather?lat=30.001&lon=30.001");
   await get("/v1/weather?lat=30.004&lon=29.998");
@@ -154,10 +164,10 @@ test("skips providers that have no key", async () => {
 
 test("limits uncached requests per IP address", async () => {
   const statuses: number[] = [];
-  for (let i = 0; i < 21; i++) {
+  for (let i = 0; i < 11; i++) {
     statuses.push((await get(`/v1/weather?lat=${-i - 1}&lon=40`, { ip: "10.9.9.9" })).status);
   }
-  expect(statuses.filter((status) => status === 200)).toHaveLength(20);
+  expect(statuses.filter((status) => status === 200)).toHaveLength(10);
   expect(statuses.at(-1)).toBe(429);
   // Cached forecasts still work.
   expect((await get("/v1/weather?lat=-1&lon=40", { ip: "10.9.9.9" })).status).toBe(200);

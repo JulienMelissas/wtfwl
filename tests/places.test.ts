@@ -43,6 +43,14 @@ test("returns suggestions", async () => {
   expect(init?.headers).toMatchObject({ "X-Goog-Api-Key": "places-key" });
 });
 
+test("favors places near the visitor", async () => {
+  googleReturns({});
+  await load(searchLoader, "/v1/places?q=ashe", { cf: { latitude: "35.5951", longitude: "-82.5515" } });
+  expect(JSON.parse(google.mock.calls[0][1]?.body as string).locationBias).toEqual({
+    circle: { center: { latitude: 35.6, longitude: -82.6 }, radius: 50_000 },
+  });
+});
+
 test("returns an empty list when nothing matches", async () => {
   googleReturns({});
   expect(await (await load(searchLoader, "/v1/places?q=zzzz")).json()).toEqual({ places: [] });
@@ -85,9 +93,9 @@ test("returns 502 without leaking the key when Google fails or there is no key",
 test("limits requests per IP address", async () => {
   googleReturns({});
   const statuses: number[] = [];
-  for (let i = 0; i < 61; i++) {
+  for (let i = 0; i < 31; i++) {
     statuses.push((await load(searchLoader, "/v1/places?q=ashe", { ip: "10.9.9.9" })).status);
   }
-  expect(statuses.filter((status) => status === 200)).toHaveLength(60);
+  expect(statuses.filter((status) => status === 200)).toHaveLength(30);
   expect(statuses.at(-1)).toBe(429);
 });

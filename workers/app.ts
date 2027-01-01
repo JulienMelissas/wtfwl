@@ -1,5 +1,5 @@
 import { createRequestHandler, RouterContextProvider } from "react-router";
-import type { ExecutionContext } from "@cloudflare/workers-types";
+import type { ExecutionContext, IncomingRequestCfProperties } from "@cloudflare/workers-types";
 
 import { cloudflareContext, type Env } from "~/context";
 
@@ -9,9 +9,9 @@ const handleRequest = createRequestHandler(
 );
 
 export default {
-  fetch(request: Request, env: Env, ctx: ExecutionContext) {
+  fetch(request: Request & { cf?: IncomingRequestCfProperties }, env: Env, ctx: ExecutionContext) {
     const context = new RouterContextProvider();
-    context.set(cloudflareContext, { env, ctx });
+    context.set(cloudflareContext, { env, ctx, cf: request.cf });
     return handleRequest(request, context);
   },
 };

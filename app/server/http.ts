@@ -20,7 +20,15 @@ export function number(value: unknown, field: string): number {
   return value;
 }
 
-export function list(value: unknown, field: string): any[] {
-  if (!Array.isArray(value) || value.length === 0) throw new Error(`Missing ${field}`);
-  return value;
+/** Leaves out items that can't be parsed, and throws if that's all of them. */
+export function list<T>(value: unknown, field: string, parse: (item: any) => T): T[] {
+  const items = (Array.isArray(value) ? value : []).flatMap((item) => {
+    try {
+      return [parse(item)];
+    } catch {
+      return [];
+    }
+  });
+  if (!items.length) throw new Error(`Missing ${field}`);
+  return items;
 }

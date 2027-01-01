@@ -18,8 +18,8 @@ export default defineConfig({
       // VISUAL_CROSSING_API_KEY is left out because it's optional, and secrets listed here are required
 
       // Forecasts that come from the cache don't count
-      WEATHER_LIMIT: perMinute("1001", 20),
-      PLACES_LIMIT: perMinute("1002", 60),
+      WEATHER_LIMIT: perMinute("1001", 10),
+      PLACES_LIMIT: perMinute("1002", 30),
     },
   },
 });

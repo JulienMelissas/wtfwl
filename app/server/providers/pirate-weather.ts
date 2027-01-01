@@ -33,7 +33,7 @@ export const pirateWeather: Provider = {
         summary: text(data.currently?.summary, "current summary"),
       },
       week: { summary: text(data.daily?.summary, "week summary") },
-      days: list(data.daily?.data, "days").map((day) => ({
+      days: list(data.daily?.data, "days", (day) => ({
         date: localDate.format(number(day.time, "day time") * 1000),
         summary: text(day.summary, "day summary"),
         high: reading(day.temperatureHigh, "day high"),
