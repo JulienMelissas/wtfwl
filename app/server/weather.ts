@@ -1,5 +1,5 @@
-import { pirateWeather } from "./providers/pirate-weather";
 import { ApiError, limitRequests } from "./api";
+import { fetchForecast } from "./pirate-weather";
 import type { Cloudflare, Env } from "~/context";
 import type { Query, WeatherResponse } from "~/types";
 
@@ -7,21 +7,9 @@ const FRESH_SECONDS = 15 * 60;
 /** How long an old forecast stays available in case the provider is down. */
 const KEEP_SECONDS = 6 * 60 * 60;
 
-export function parseQuery(params: URLSearchParams): Query {
-  const units = params.get("units") ?? "us";
-  if (units !== "us" && units !== "si") {
-    throw new ApiError(400, "invalid_units", 'units must be "us" or "si".');
-  }
-  return {
-    latitude: coordinate(params.get("lat"), 90, "lat"),
-    longitude: coordinate(params.get("lon"), 180, "lon"),
-    units,
-  };
-}
-
 /** Two decimals is about 1 km: finer than the forecasts, and neighbours share a cache entry. */
-function coordinate(value: string | null, max: number, name: string): number {
-  const number = value?.trim() ? Number(value) : NaN;
+export function parseCoordinate(value: string, max: number, name: string): number {
+  const number = value.trim() ? Number(value) : NaN;
   if (!(Math.abs(number) <= max)) {
     throw new ApiError(400, "invalid_location", `${name} must be a number from -${max} to ${max}.`);
   }
@@ -60,20 +48,17 @@ export async function getWeather(
 }
 
 async function fetchWeather(query: Query, env: Env): Promise<WeatherResponse> {
-  const provider = pirateWeather;
   try {
     if (!env.PIRATE_WEATHER_API_KEY) throw new Error("PIRATE_WEATHER_API_KEY is not set");
-    const forecast = await provider.fetchForecast(query, env.PIRATE_WEATHER_API_KEY);
+    const forecast = await fetchForecast(query, env.PIRATE_WEATHER_API_KEY);
     return {
-      location: { latitude: query.latitude, longitude: query.longitude },
       units: query.units,
       ...forecast,
-      attribution: provider.attribution,
       fetchedAt: new Date().toISOString(),
     };
   } catch (error) {
     const reason = error instanceof Error ? error.message : "unknown error";
-    console.error(`${provider.attribution.name} failed: ${reason}`);
+    console.error(`Pirate Weather failed: ${reason}`);
     throw new ApiError(502, "weather_unavailable", "The weather is unavailable right now.");
   }
 }
