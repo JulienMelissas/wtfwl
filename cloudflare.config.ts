@@ -23,7 +23,7 @@ export default defineConfig(({ isPreview }) => ({
 
       // Previews have their own, so they can't change what the live site shows
       WEATHER_CACHE: bindings.kv({
-        id: isPreview ? "PREVIEW_ID" : "PRODUCTION_ID",
+        id: isPreview ? "1012ae1743e94ea7a84c674d20a11de4" : "7e31a338b34f4fd0bbc33b4ee08b8edd",
       }),
 
       // Forecasts that come from the cache don't count
