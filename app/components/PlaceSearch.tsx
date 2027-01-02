@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { PlaceResponse, PlacesResponse } from "~/types";
 
 const TYPING_PAUSE_MS = 300;
+const FAILED = "Search is fucked right now.";
 
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal });
@@ -19,22 +20,28 @@ export const PlaceSearch = ({ onSelect }: { onSelect: (place: PlaceResponse) => 
   const [placesQuery, setPlacesQuery] = useState("");
   // Enter was pressed before the places for the current text arrived
   const submitted = useRef(false);
+  // Only the first pick counts, unless it fails
+  const selecting = useRef(false);
+  const [retries, setRetries] = useState(0);
   const [active, setActive] = useState(0);
   const [message, setMessage] = useState("");
 
   const select = async (id: string) => {
+    if (selecting.current) return;
+    selecting.current = true;
     try {
       onSelect(await getJson<PlaceResponse>(`/v1/places/${id}?${new URLSearchParams({ session })}`));
     } catch {
-      setMessage("Search is fucked right now.");
+      selecting.current = false;
+      setMessage(FAILED);
     }
   };
 
   useEffect(() => {
-    submitted.current = false;
     const q = query.trim();
     if (q.length < 2) {
       setPlaces([]);
+      setPlacesQuery("");
       setMessage("");
       return;
     }
@@ -52,7 +59,8 @@ export const PlaceSearch = ({ onSelect }: { onSelect: (place: PlaceResponse) => 
       } catch {
         if (controller.signal.aborted) return;
         setPlaces([]);
-        setMessage("Search is fucked right now.");
+        setPlacesQuery("");
+        setMessage(FAILED);
       }
     }, TYPING_PAUSE_MS);
 
@@ -60,7 +68,7 @@ export const PlaceSearch = ({ onSelect }: { onSelect: (place: PlaceResponse) => 
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, session]);
+  }, [query, session, retries]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -73,8 +81,15 @@ export const PlaceSearch = ({ onSelect }: { onSelect: (place: PlaceResponse) => 
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (placesQuery !== query.trim()) submitted.current = true;
-        else if (places[active]) select(places[active].id);
+        if (placesQuery === query.trim()) {
+          if (places[active]) select(places[active].id);
+          return;
+        }
+        submitted.current = true;
+        if (message === FAILED) {
+          setMessage("");
+          setRetries(retries + 1);
+        }
       }}
     >
       <input
@@ -87,7 +102,10 @@ export const PlaceSearch = ({ onSelect }: { onSelect: (place: PlaceResponse) => 
         autoFocus
         id="place-input"
         maxLength={100}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => {
+          submitted.current = false;
+          setQuery(event.target.value);
+        }}
         onKeyDown={onKeyDown}
         placeholder="Somewhere, USA"
         role="combobox"
