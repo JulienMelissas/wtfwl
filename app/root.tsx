@@ -8,7 +8,9 @@ import { UnitsSwitch } from "~/components/UnitsSwitch";
 import type { loader as weatherLoader } from "~/routes/weather";
 
 export const links = () => [
-  { rel: "icon", href: "/favicon.ico" },
+  // For browsers that can't use the SVG, which changes color in dark mode
+  { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+  { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
   { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
   { rel: "manifest", href: "/manifest.json" },
 ];
