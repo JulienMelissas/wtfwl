@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi, type MockInstance } from "vite
 import type { KVNamespace } from "@cloudflare/workers-types";
 
 import { cloudflareContext, type Env } from "~/context";
-import { loader as pageLoader } from "~/routes/weather";
+import { loader as pageLoader, shouldRevalidate } from "~/routes/weather";
 import { respond } from "~/server/api";
 import { getWeather, parseCoordinate } from "~/server/weather";
 import type { WeatherResponse } from "~/types";
@@ -196,4 +196,20 @@ test("shows a 404 page for a bad location, and a 502 page when the weather is do
   await expect(page("foo", "bar")).rejects.toMatchObject({ init: { status: 404 } });
   pirate = down;
   await expect(page("52", "52")).rejects.toMatchObject({ init: { status: 502 } });
+});
+
+test.each([
+  ["refreshes the same page", "/1/2", "/1/2", undefined, true],
+  ["keeps the weather between screens", "/1/2", "/1/2/forecast", undefined, false],
+  ["loads another location", "/1/2", "/3/4", undefined, true],
+  ["loads again after the units change", "/1/2", "/1/2", "POST", true],
+] as const)("%s", (_, from, to, formMethod, expected) => {
+  const [currentUrl, nextUrl] = [from, to].map((path) => new URL(path, "https://example.com"));
+  const [currentParams, nextParams] = [from, to].map((path) => {
+    const [, latitude, longitude] = path.split("/");
+    return { latitude, longitude };
+  });
+  expect(shouldRevalidate({
+    currentUrl, nextUrl, currentParams, nextParams, formMethod, defaultShouldRevalidate: true,
+  })).toBe(expected);
 });
