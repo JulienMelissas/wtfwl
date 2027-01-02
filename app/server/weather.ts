@@ -3,7 +3,7 @@ import { fetchForecast } from "./pirate-weather";
 import type { Cloudflare, Env } from "~/context";
 import type { Query, WeatherResponse } from "~/types";
 
-const FRESH_SECONDS = 60 * 60;
+const FRESH_SECONDS = 15 * 60;
 /** How long an old forecast stays available in case the provider is down. */
 const KEEP_SECONDS = 6 * 60 * 60;
 
@@ -15,10 +15,6 @@ export function parseCoordinate(value: string, max: number, name: string): numbe
   }
   return Math.round(number * 100) / 100 + 0; // + 0 turns -0 into 0
 }
-
-/** Old enough to get again. The open page checks this too. */
-export const isStale = ({ fetchedAt }: WeatherResponse) =>
-  Date.now() - Date.parse(fetchedAt) >= FRESH_SECONDS * 1000;
 
 export async function getWeather(
   query: Query,
@@ -32,7 +28,10 @@ export async function getWeather(
     return null;
   };
   const cached = await env.WEATHER_CACHE.get<WeatherResponse>(cacheKey, "json").catch(cacheFailed);
-  if (cached && !isStale(cached)) return cached;
+  if (cached) {
+    const age = (Date.now() - Date.parse(cached.fetchedAt)) / 1000;
+    if (age < FRESH_SECONDS) return cached;
+  }
 
   try {
     await limitRequests(env.WEATHER_LIMIT, request);

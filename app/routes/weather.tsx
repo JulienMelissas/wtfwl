@@ -5,13 +5,15 @@ import type { ShouldRevalidateFunctionArgs } from "react-router";
 import { cloudflareContext } from "~/context";
 import { Fucked } from "~/components/Fucked";
 import { ApiError } from "~/server/api";
-import { getWeather, isStale, parseCoordinate } from "~/server/weather";
+import { getWeather, parseCoordinate } from "~/server/weather";
 import type { WeatherResponse } from "~/types";
 import { getUnits } from "~/units";
 
 import type { Route } from "./+types/weather";
 
 const CHECK_MS = 60 * 1000;
+/** How old the weather on an open page gets before it loads again. */
+const REFRESH_MS = 60 * 60 * 1000;
 
 /** Loads the weather for all of the screens below it. */
 export const loader = async ({ context, params, request }: Route.LoaderArgs) => {
@@ -68,7 +70,8 @@ export default function Weather({ params, loaderData: weather }: Route.Component
   useEffect(() => {
     shown = { path, weather };
     const refresh = () => {
-      if (document.visibilityState === "visible" && isStale(weather)) revalidate();
+      const age = Date.now() - Date.parse(weather.fetchedAt);
+      if (document.visibilityState === "visible" && age >= REFRESH_MS) revalidate();
     };
     const timer = setInterval(refresh, CHECK_MS);
     document.addEventListener("visibilitychange", refresh);

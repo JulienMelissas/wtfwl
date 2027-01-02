@@ -125,10 +125,10 @@ test("reuses a forecast for nearby requests, but not for other units", async () 
   expect(upstream).toHaveBeenCalledTimes(2);
 });
 
-test("refreshes after an hour, and serves the old forecast if that fails", async () => {
+test("refreshes after 15 minutes, and serves the old forecast if that fails", async () => {
   const path = "/?lat=31&lon=31";
   await get(path);
-  vi.setSystemTime(Date.now() + 61 * 60 * 1000);
+  vi.setSystemTime(Date.now() + 16 * 60 * 1000);
 
   pirate = down;
   const stale = await get(path);
