@@ -3,7 +3,7 @@ import { fetchForecast } from "./pirate-weather";
 import type { Cloudflare, Env } from "~/context";
 import type { Query, WeatherResponse } from "~/types";
 
-const FRESH_SECONDS = 15 * 60;
+const FRESH_SECONDS = 60 * 60;
 /** How long an old forecast stays available in case the provider is down. */
 const KEEP_SECONDS = 6 * 60 * 60;
 
