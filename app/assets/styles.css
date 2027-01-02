@@ -151,3 +151,33 @@ small,
     font-size: 50%;
   }
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    background: #121212;
+  }
+
+  body,
+  a,
+  button {
+    color: #fff;
+  }
+
+  .info {
+    color: #999999;
+  }
+
+  .muted {
+    color: #aaaaaa;
+  }
+
+  #place-input {
+    background: none;
+    border-color: #fff;
+  }
+
+  .places li[aria-selected="true"] {
+    background: #333333;
+  }
+}
