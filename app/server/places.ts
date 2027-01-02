@@ -1,4 +1,4 @@
-import { ApiError, limitRequests } from "./api";
+import { ApiError, limitRequests, requireOwnSite } from "./api";
 import { getJson, number, text } from "./http";
 import type { Cloudflare, Env } from "~/context";
 import type { PlaceResponse, PlacesResponse } from "~/types";
@@ -71,6 +71,7 @@ export async function getPlace(placeId: string, request: Request, env: Env): Pro
 }
 
 async function callGoogle(request: Request, env: Env, url: string, init: RequestInit) {
+  requireOwnSite(request);
   await limitRequests(env.PLACES_LIMIT, request);
 
   try {

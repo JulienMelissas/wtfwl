@@ -21,10 +21,7 @@ export interface Forecast {
   days: Day[];
 }
 
-/**
- * The body of GET /v1/weather. Installed apps depend on everything under /v1,
- * so only add fields. Anything else needs a /v2.
- */
+/** What the weather pages show. Also saved in the cache, so old copies can be around for 6 hours. */
 export interface WeatherResponse extends Forecast {
   location: { latitude: number; longitude: number };
   units: Units;

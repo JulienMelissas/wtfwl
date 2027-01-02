@@ -17,7 +17,7 @@ export const loader = async ({ context, params, request }: Route.LoaderArgs) => 
     const query = parseQuery(
       new URLSearchParams({ lat: params.latitude, lon: params.longitude, units: getUnits(request, cloudflare.cf) })
     );
-    return (await getWeather(query, request, cloudflare)).weather;
+    return await getWeather(query, request, cloudflare);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     // Not a real location, so not a real page
