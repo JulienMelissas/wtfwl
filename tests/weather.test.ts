@@ -3,10 +3,9 @@ import { afterEach, beforeEach, expect, test, vi, type MockInstance } from "vite
 import type { KVNamespace } from "@cloudflare/workers-types";
 
 import { cloudflareContext, type Env } from "~/context";
-import { loader as apiNotFoundLoader } from "~/routes/v1/$";
 import { loader as pageLoader } from "~/routes/weather";
 import { respond } from "~/server/api";
-import { getWeather, parseQuery } from "~/server/weather";
+import { getWeather, parseCoordinate } from "~/server/weather";
 import type { WeatherResponse } from "~/types";
 
 import { load } from "./helpers";
@@ -52,7 +51,12 @@ afterEach(() => {
 /** Gets the weather for the query in a path, with errors as responses. */
 const get = (path: string, options?: { env?: Partial<Env>; ip?: string }) =>
   load(({ context, request }) => respond(async () => {
-    const query = parseQuery(new URL(request.url).searchParams);
+    const params = new URL(request.url).searchParams;
+    const query = {
+      latitude: parseCoordinate(params.get("lat") ?? "", 90, "lat"),
+      longitude: parseCoordinate(params.get("lon") ?? "", 180, "lon"),
+      units: params.get("units") === "si" ? "si" as const : "us" as const,
+    };
     return Response.json(await getWeather(query, request, context.get(cloudflareContext)));
   }), path, options);
 const upstreamUrls = () => upstream.mock.calls.map(([input]) => String(input));
@@ -62,12 +66,10 @@ test("returns the forecast from Pirate Weather", async () => {
 
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({
-    location: { latitude: 48.38, longitude: -89.25 },
     units: "si",
     current: { temperature: -5.9, summary: "Flurries" },
     week: { summary: "Light snow today, with highs reaching -3°C on Saturday." },
     days: [{ date: "2026-12-24", summary: "Light snow until night.", high: -4.15, low: -8.15 }],
-    attribution: { name: "Pirate Weather", url: "https://pirateweather.net/" },
     fetchedAt: expect.any(String),
   });
   expect(upstreamUrls()).toEqual([
@@ -168,16 +170,9 @@ test.each([
   "?lat=91&lon=1",
   "?lat=1&lon=-181",
   "?lat=NaN&lon=1",
-  "?lat=1&lon=1&units=kelvin",
 ])("rejects the query %j", async (query) => {
   expect((await get(`/${query}`)).status).toBe(400);
   expect(upstream).not.toHaveBeenCalled();
-});
-
-test("returns JSON for unknown API paths", async () => {
-  const response = await apiNotFoundLoader();
-  expect(response.status).toBe(404);
-  expect(await response.json()).toMatchObject({ error: { code: "not_found" } });
 });
 
 const page = (latitude: string, longitude: string, headers?: HeadersInit) =>

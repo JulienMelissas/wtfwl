@@ -12,8 +12,6 @@ export default [
   // For the site's own search box
   route("v1/places", "routes/v1/places.ts"),
   route("v1/places/:placeId", "routes/v1/place.ts"),
-  // Just "v1/*" would lose to ":latitude/:longitude"
-  route("v1/:path/*", "routes/v1/$.ts"),
 
   route("*", "routes/$.tsx"),
 ] satisfies RouteConfig;

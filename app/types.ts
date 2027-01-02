@@ -14,7 +14,6 @@ export interface Day {
   low: number;
 }
 
-/** What a provider adapter has to produce, whatever its API looks like. */
 export interface Forecast {
   current: { temperature: number; summary: string };
   week: { summary: string };
@@ -23,9 +22,7 @@ export interface Forecast {
 
 /** What the weather pages show. Also saved in the cache, so old copies can be around for 6 hours. */
 export interface WeatherResponse extends Forecast {
-  location: { latitude: number; longitude: number };
   units: Units;
-  attribution: { name: string; url: string };
   fetchedAt: string;
 }
 

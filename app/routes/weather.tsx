@@ -5,7 +5,7 @@ import type { ShouldRevalidateFunctionArgs } from "react-router";
 import { cloudflareContext } from "~/context";
 import { Fucked } from "~/components/Fucked";
 import { ApiError } from "~/server/api";
-import { getWeather, parseQuery } from "~/server/weather";
+import { getWeather, parseCoordinate } from "~/server/weather";
 import { getUnits } from "~/units";
 
 import type { Route } from "./+types/weather";
@@ -14,9 +14,11 @@ import type { Route } from "./+types/weather";
 export const loader = async ({ context, params, request }: Route.LoaderArgs) => {
   const cloudflare = context.get(cloudflareContext);
   try {
-    const query = parseQuery(
-      new URLSearchParams({ lat: params.latitude, lon: params.longitude, units: getUnits(request, cloudflare.cf) })
-    );
+    const query = {
+      latitude: parseCoordinate(params.latitude, 90, "latitude"),
+      longitude: parseCoordinate(params.longitude, 180, "longitude"),
+      units: getUnits(request, cloudflare.cf),
+    };
     return await getWeather(query, request, cloudflare);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
