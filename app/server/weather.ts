@@ -32,7 +32,7 @@ export async function getWeather(
   query: Query,
   request: Request,
   { env, ctx }: Cloudflare
-): Promise<{ weather: WeatherResponse; maxAge: number }> {
+): Promise<WeatherResponse> {
   const cacheKey = `weather/v1/${query.units}/${query.latitude},${query.longitude}`;
   // The weather still works without the cache, such as when its daily limit is used up
   const cacheFailed = (error: unknown) => {
@@ -42,7 +42,7 @@ export async function getWeather(
   const cached = await env.WEATHER_CACHE.get<WeatherResponse>(cacheKey, "json").catch(cacheFailed);
   if (cached) {
     const age = (Date.now() - Date.parse(cached.fetchedAt)) / 1000;
-    if (age < FRESH_SECONDS) return { weather: cached, maxAge: Math.ceil(FRESH_SECONDS - age) };
+    if (age < FRESH_SECONDS) return cached;
   }
 
   try {
@@ -52,9 +52,9 @@ export async function getWeather(
     ctx.waitUntil(
       env.WEATHER_CACHE.put(cacheKey, JSON.stringify(weather), { expirationTtl: KEEP_SECONDS }).catch(cacheFailed)
     );
-    return { weather, maxAge: FRESH_SECONDS };
+    return weather;
   } catch (error) {
-    if (cached) return { weather: cached, maxAge: 60 };
+    if (cached) return cached;
     throw error;
   }
 }

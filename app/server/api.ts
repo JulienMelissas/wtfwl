@@ -21,6 +21,16 @@ export async function respond(getResponse: () => Promise<Response>): Promise<Res
   }
 }
 
+/** Turns away other sites and simple scripts. Headers can be faked, so the limits still matter. */
+export function requireOwnSite(request: Request) {
+  const site = request.headers.get("Sec-Fetch-Site");
+  // Browsers from before 2023 may not send it
+  const isOwn = site
+    ? site === "same-origin"
+    : URL.parse(request.headers.get("Referer") ?? "")?.origin === new URL(request.url).origin;
+  if (!isOwn) throw new ApiError(403, "forbidden", "This is only for the site itself.");
+}
+
 export async function limitRequests(limiter: RateLimit, request: Request) {
   const { success } = await limiter.limit({
     key: request.headers.get("CF-Connecting-IP") ?? "unknown",

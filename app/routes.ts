@@ -9,8 +9,7 @@ export default [
   ]),
   route("units", "routes/units.ts"),
 
-  // The public API. Apps depend on it, see README.md before changing anything.
-  route("v1/weather", "routes/v1/weather.ts"),
+  // For the site's own search box
   route("v1/places", "routes/v1/places.ts"),
   route("v1/places/:placeId", "routes/v1/place.ts"),
   // Just "v1/*" would lose to ":latitude/:longitude"

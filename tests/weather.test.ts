@@ -2,10 +2,11 @@ import { afterEach, beforeEach, expect, test, vi, type MockInstance } from "vite
 
 import type { KVNamespace } from "@cloudflare/workers-types";
 
-import type { Env } from "~/context";
+import { cloudflareContext, type Env } from "~/context";
 import { loader as apiNotFoundLoader } from "~/routes/v1/$";
-import { loader as apiLoader } from "~/routes/v1/weather";
 import { loader as pageLoader } from "~/routes/weather";
+import { respond } from "~/server/api";
+import { getWeather, parseQuery } from "~/server/weather";
 import type { WeatherResponse } from "~/types";
 
 import { load } from "./helpers";
@@ -48,11 +49,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const get = (path: string, options?: { env?: Partial<Env>; ip?: string }) => load(apiLoader, path, options);
+/** Gets the weather for the query in a path, with errors as responses. */
+const get = (path: string, options?: { env?: Partial<Env>; ip?: string }) =>
+  load(({ context, request }) => respond(async () => {
+    const query = parseQuery(new URL(request.url).searchParams);
+    return Response.json(await getWeather(query, request, context.get(cloudflareContext)));
+  }), path, options);
 const upstreamUrls = () => upstream.mock.calls.map(([input]) => String(input));
 
 test("returns the forecast from Pirate Weather", async () => {
-  const response = await get("/v1/weather?lat=48.38&lon=-89.25&units=si");
+  const response = await get("/?lat=48.38&lon=-89.25&units=si");
 
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({
@@ -75,7 +81,7 @@ test("uses the date at the location, not in UTC", async () => {
   pirate = () =>
     Response.json({ ...PIRATE, timezone: "Asia/Tokyo", daily: { ...PIRATE.daily, data: [day] } });
 
-  const body = await (await get("/v1/weather?lat=35.68&lon=139.69")).json() as WeatherResponse;
+  const body = await (await get("/?lat=35.68&lon=139.69")).json() as WeatherResponse;
   expect(body.days[0]?.date).toBe("2026-12-25");
 });
 
@@ -90,7 +96,7 @@ test.each<[string, number, Reply]>([
   ],
 ])("returns 502 without leaking the key when Pirate Weather %s", async (_, latitude, reply) => {
   pirate = reply;
-  const response = await get(`/v1/weather?lat=${latitude}&lon=20`);
+  const response = await get(`/?lat=${latitude}&lon=20`);
 
   expect(response.status).toBe(502);
   expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -104,28 +110,28 @@ test("leaves out days with missing values", async () => {
   const days = [day, { ...day, temperatureLow: -999 }, { ...day, summary: undefined }];
   pirate = () => Response.json({ ...PIRATE, daily: { ...PIRATE.daily, data: days } });
 
-  const body = await (await get("/v1/weather?lat=14&lon=20")).json() as WeatherResponse;
+  const body = await (await get("/?lat=14&lon=20")).json() as WeatherResponse;
   expect(body.days).toHaveLength(1);
 });
 
 test("reuses a forecast for nearby requests, but not for other units", async () => {
-  await get("/v1/weather?lat=30.001&lon=30.001");
-  await get("/v1/weather?lat=30.004&lon=29.998");
+  await get("/?lat=30.001&lon=30.001");
+  await get("/?lat=30.004&lon=29.998");
   expect(upstream).toHaveBeenCalledTimes(1);
 
-  await get("/v1/weather?lat=30&lon=30&units=si");
+  await get("/?lat=30&lon=30&units=si");
   expect(upstream).toHaveBeenCalledTimes(2);
 });
 
 test("refreshes after 15 minutes, and serves the old forecast if that fails", async () => {
-  const path = "/v1/weather?lat=31&lon=31";
+  const path = "/?lat=31&lon=31";
   await get(path);
   vi.setSystemTime(Date.now() + 16 * 60 * 1000);
 
   pirate = down;
   const stale = await get(path);
   expect(stale.status).toBe(200);
-  expect(stale.headers.get("Cache-Control")).toBe("private, max-age=60");
+  expect(await stale.json()).toMatchObject({ current: { summary: "Flurries" } });
 
   pirate = () => Response.json({ ...PIRATE, currently: { summary: "Clear", temperature: 1 } });
   expect(await (await get(path)).json()).toMatchObject({ current: { summary: "Clear" } });
@@ -134,24 +140,24 @@ test("refreshes after 15 minutes, and serves the old forecast if that fails", as
 test("still works when the cache doesn't", async () => {
   const fail = () => Promise.reject(new Error("limit exceeded"));
   const env = { WEATHER_CACHE: { get: fail, put: fail } as unknown as KVNamespace };
-  expect((await get("/v1/weather?lat=35&lon=35", { env })).status).toBe(200);
+  expect((await get("/?lat=35&lon=35", { env })).status).toBe(200);
   expect(logged).toHaveBeenCalledTimes(2);
 });
 
 test("returns 502 when there is no key", async () => {
-  expect((await get("/v1/weather?lat=34&lon=34", { env: { PIRATE_WEATHER_API_KEY: undefined } })).status).toBe(502);
+  expect((await get("/?lat=34&lon=34", { env: { PIRATE_WEATHER_API_KEY: undefined } })).status).toBe(502);
   expect(logged.mock.calls).toEqual([["Pirate Weather failed: PIRATE_WEATHER_API_KEY is not set"]]);
 });
 
 test("limits uncached requests per IP address", async () => {
   const statuses: number[] = [];
   for (let i = 0; i < 11; i++) {
-    statuses.push((await get(`/v1/weather?lat=${-i - 1}&lon=40`, { ip: "10.9.9.9" })).status);
+    statuses.push((await get(`/?lat=${-i - 1}&lon=40`, { ip: "10.9.9.9" })).status);
   }
   expect(statuses.filter((status) => status === 200)).toHaveLength(10);
   expect(statuses.at(-1)).toBe(429);
   // Cached forecasts still work.
-  expect((await get("/v1/weather?lat=-1&lon=40", { ip: "10.9.9.9" })).status).toBe(200);
+  expect((await get("/?lat=-1&lon=40", { ip: "10.9.9.9" })).status).toBe(200);
 });
 
 test.each([
@@ -163,8 +169,8 @@ test.each([
   "?lat=1&lon=-181",
   "?lat=NaN&lon=1",
   "?lat=1&lon=1&units=kelvin",
-])("rejects /v1/weather%s", async (query) => {
-  expect((await get(`/v1/weather${query}`)).status).toBe(400);
+])("rejects the query %j", async (query) => {
+  expect((await get(`/${query}`)).status).toBe(400);
   expect(upstream).not.toHaveBeenCalled();
 });
 

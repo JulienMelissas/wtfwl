@@ -3,7 +3,10 @@ import { afterEach, beforeEach, expect, test, vi, type MockInstance } from "vite
 import { loader as placeLoader } from "~/routes/v1/place";
 import { loader as searchLoader } from "~/routes/v1/places";
 
-import { load } from "./helpers";
+import { load as loadFrom } from "./helpers";
+
+const load: typeof loadFrom = (loader, path, options) =>
+  loadFrom(loader, path, { headers: { "Sec-Fetch-Site": "same-origin" }, ...options });
 
 let google: MockInstance<typeof fetch>;
 let logged: MockInstance<typeof console.error>;
@@ -88,6 +91,20 @@ test("returns 502 without leaking the key when Google fails or there is no key",
   const noKey = await load(searchLoader, "/v1/places?q=ashe", { env: { GOOGLE_PLACES_API_KEY: undefined } });
   expect(noKey.status).toBe(502);
   expect(google).toHaveBeenCalledTimes(1);
+});
+
+test.each<[Record<string, string>, number]>([
+  [{ "Sec-Fetch-Site": "same-origin" }, 200],
+  [{ Referer: "https://example.com/" }, 200],
+  [{}, 403],
+  [{ "Sec-Fetch-Site": "none" }, 403],
+  [{ "Sec-Fetch-Site": "cross-site", Referer: "https://example.com/" }, 403],
+  [{ Referer: "https://evil.example/" }, 403],
+])("with the headers %j, returns %i", async (headers, status) => {
+  googleReturns({ location: { latitude: 1, longitude: 2 } });
+  expect((await load(searchLoader, "/v1/places?q=ashe", { headers })).status).toBe(status);
+  expect((await load(placeLoader, "/v1/places/a1", { params: { placeId: "a1" }, headers })).status).toBe(status);
+  expect(google).toHaveBeenCalledTimes(status === 200 ? 2 : 0);
 });
 
 test("limits requests per IP address", async () => {
