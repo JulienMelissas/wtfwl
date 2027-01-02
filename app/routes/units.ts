@@ -11,7 +11,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
   if (request.headers.get("Accept")?.includes("text/html")) {
     return redirect(previousPath(request), { status: 303, headers });
   }
-  return data(null, { headers });
+  return data(units, { headers });
 };
 
 /** Only ever a path on this site. */
