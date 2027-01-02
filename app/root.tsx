@@ -27,7 +27,7 @@ export const meta = () => [
   { property: "og:image", content: "https://whatthefuckistheweatherlike.com/share.png" },
   { property: "og:image:width", content: "1200" },
   { property: "og:image:height", content: "630" },
-  { property: "og:image:alt", content: TITLE },
+  { property: "og:image:alt", content: "WTF is the weather like?" },
   { name: "twitter:card", content: "summary_large_image" },
 ];
 
