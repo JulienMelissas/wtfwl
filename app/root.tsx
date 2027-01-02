@@ -8,11 +8,30 @@ import { UnitsSwitch } from "~/components/UnitsSwitch";
 import type { loader as weatherLoader } from "~/routes/weather";
 
 export const links = () => [
-  { rel: "icon", href: "/favicon.ico" },
+  // For browsers that can't use the SVG, which changes color in dark mode
+  { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+  { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
   { rel: "manifest", href: "/manifest.json" },
 ];
 
-export const meta = () => [{ title: "What The Fuck Is The Weather Like?" }];
+const TITLE = "What The Fuck Is The Weather Like?";
+const DESCRIPTION = "Tells you what the fucking weather is like: right now, this week, and day by day.";
+
+export const meta = () => [
+  { title: TITLE },
+  { name: "description", content: DESCRIPTION },
+  { name: "apple-mobile-web-app-title", content: "WTFW" },
+  { property: "og:type", content: "website" },
+  { property: "og:title", content: TITLE },
+  { property: "og:description", content: DESCRIPTION },
+  // Has to be a full URL
+  { property: "og:image", content: "https://whatthefuckistheweatherlike.com/share.png" },
+  { property: "og:image:width", content: "1200" },
+  { property: "og:image:height", content: "630" },
+  { property: "og:image:alt", content: "WTF is the weather like?" },
+  { name: "twitter:card", content: "summary_large_image" },
+];
 
 export function Layout({ children }: { children: ReactNode }) {
   const weather = useRouteLoaderData<typeof weatherLoader>("routes/weather");
