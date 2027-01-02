@@ -1,7 +1,8 @@
 import { createContext } from "react-router";
-import type { ExecutionContext, IncomingRequestCfProperties, RateLimit } from "@cloudflare/workers-types";
+import type { ExecutionContext, IncomingRequestCfProperties, KVNamespace, RateLimit } from "@cloudflare/workers-types";
 
 export interface Env {
+  WEATHER_CACHE: KVNamespace;
   WEATHER_LIMIT: RateLimit;
   PLACES_LIMIT: RateLimit;
   PIRATE_WEATHER_API_KEY?: string;

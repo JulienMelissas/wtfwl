@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi, type MockInstance } from "vitest";
 
+import type { KVNamespace } from "@cloudflare/workers-types";
+
 import type { Env } from "~/context";
 import { loader as apiNotFoundLoader } from "~/routes/v1/$";
 import { loader as apiLoader } from "~/routes/v1/weather";
@@ -141,6 +143,13 @@ test("refreshes after 15 minutes, and serves the old forecast if that fails", as
 
   pirate = () => Response.json({ ...PIRATE, currently: { summary: "Clear", temperature: 1 } });
   expect(await (await get(path)).json()).toMatchObject({ current: { summary: "Clear" } });
+});
+
+test("still works when the cache doesn't", async () => {
+  const fail = () => Promise.reject(new Error("limit exceeded"));
+  const env = { WEATHER_CACHE: { get: fail, put: fail } as unknown as KVNamespace };
+  expect((await get("/v1/weather?lat=35&lon=35", { env })).status).toBe(200);
+  expect(logged).toHaveBeenCalledTimes(2);
 });
 
 test("returns 502 without leaking keys when every provider fails", async () => {
