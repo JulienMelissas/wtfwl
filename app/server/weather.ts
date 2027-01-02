@@ -1,12 +1,10 @@
 import { pirateWeather } from "./providers/pirate-weather";
-import { visualCrossing } from "./providers/visual-crossing";
-import type { Provider } from "./providers/provider";
 import { ApiError, limitRequests } from "./api";
 import type { Cloudflare, Env } from "~/context";
 import type { Query, WeatherResponse } from "~/types";
 
 const FRESH_SECONDS = 15 * 60;
-/** How long an old forecast stays available in case every provider is down. */
+/** How long an old forecast stays available in case the provider is down. */
 const KEEP_SECONDS = 6 * 60 * 60;
 
 export function parseQuery(params: URLSearchParams): Query {
@@ -50,7 +48,7 @@ export async function getWeather(
   try {
     await limitRequests(env.WEATHER_LIMIT, request);
 
-    const weather = await fetchFromProviders(query, env);
+    const weather = await fetchWeather(query, env);
     ctx.waitUntil(
       env.WEATHER_CACHE.put(cacheKey, JSON.stringify(weather), { expirationTtl: KEEP_SECONDS }).catch(cacheFailed)
     );
@@ -61,29 +59,21 @@ export async function getWeather(
   }
 }
 
-async function fetchFromProviders(query: Query, env: Env): Promise<WeatherResponse> {
-  const providers: [Provider, string | undefined][] = [
-    [pirateWeather, env.PIRATE_WEATHER_API_KEY],
-    [visualCrossing, env.VISUAL_CROSSING_API_KEY],
-  ];
-
-  for (const [provider, apiKey] of providers) {
-    if (!apiKey) continue;
-    try {
-      const forecast = await provider.fetchForecast(query, apiKey);
-      return {
-        location: { latitude: query.latitude, longitude: query.longitude },
-        units: query.units,
-        ...forecast,
-        attribution: provider.attribution,
-        fetchedAt: new Date().toISOString(),
-      };
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : "unknown error";
-      console.error(`${provider.attribution.name} failed: ${reason}`);
-    }
+async function fetchWeather(query: Query, env: Env): Promise<WeatherResponse> {
+  const provider = pirateWeather;
+  try {
+    if (!env.PIRATE_WEATHER_API_KEY) throw new Error("PIRATE_WEATHER_API_KEY is not set");
+    const forecast = await provider.fetchForecast(query, env.PIRATE_WEATHER_API_KEY);
+    return {
+      location: { latitude: query.latitude, longitude: query.longitude },
+      units: query.units,
+      ...forecast,
+      attribution: provider.attribution,
+      fetchedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "unknown error";
+    console.error(`${provider.attribution.name} failed: ${reason}`);
+    throw new ApiError(502, "weather_unavailable", "The weather is unavailable right now.");
   }
-
-  if (!providers.some(([, apiKey]) => apiKey)) console.error("No weather API key is set.");
-  throw new ApiError(502, "weather_unavailable", "The weather is unavailable right now.");
 }

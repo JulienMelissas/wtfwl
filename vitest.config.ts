@@ -10,7 +10,6 @@ export default defineConfig({
       miniflare: {
         bindings: {
           PIRATE_WEATHER_API_KEY: "pirate-key",
-          VISUAL_CROSSING_API_KEY: "crossing-key",
           GOOGLE_PLACES_API_KEY: "places-key",
         },
       },

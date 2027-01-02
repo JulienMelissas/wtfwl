@@ -22,7 +22,6 @@ Before pushing, run `npm run lint`, `npm run typecheck` and `npm test`. To try t
 |---|---|
 | `PIRATE_WEATHER_API_KEY` | Forecasts |
 | `GOOGLE_PLACES_API_KEY` | Place search. Allow only "Places API (New)", with no website restriction, because the Worker makes the requests. Set a daily quota too. |
-| `VISUAL_CROSSING_API_KEY` | Optional backup for when Pirate Weather is down |
 
 ## Deployment
 

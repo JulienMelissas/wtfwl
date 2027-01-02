@@ -6,7 +6,6 @@ export interface Env {
   WEATHER_LIMIT: RateLimit;
   PLACES_LIMIT: RateLimit;
   PIRATE_WEATHER_API_KEY?: string;
-  VISUAL_CROSSING_API_KEY?: string;
   GOOGLE_PLACES_API_KEY?: string;
 }
 

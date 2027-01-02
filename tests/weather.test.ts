@@ -10,7 +10,7 @@ import type { WeatherResponse } from "~/types";
 
 import { load } from "./helpers";
 
-// Trimmed from the examples in each provider's documentation.
+// Trimmed from the example in Pirate Weather's documentation.
 const PIRATE = {
   timezone: "America/Toronto",
   currently: { summary: "Flurries", temperature: -5.9 },
@@ -26,28 +26,18 @@ const PIRATE = {
     ],
   },
 };
-const CROSSING = {
-  description: "Cooling down with a chance of rain on Friday.",
-  currentConditions: { temp: 50.1, conditions: "Overcast" },
-  days: [
-    { datetime: "2026-12-24", tempmax: 55, tempmin: 41.5, description: "Cloudy skies throughout the day." },
-  ],
-};
 
 type Reply = () => Response | Promise<Response>;
 const down: Reply = () => new Response("nope", { status: 500 });
 let pirate: Reply;
-let crossing: Reply;
 let upstream: MockInstance<typeof fetch>;
 let logged: MockInstance<typeof console.error>;
 
 beforeEach(() => {
   pirate = () => Response.json(PIRATE);
-  crossing = () => Response.json(CROSSING);
   upstream = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const { hostname } = new URL(input instanceof Request ? input.url : input);
     if (hostname === "api.pirateweather.net") return pirate();
-    if (hostname === "weather.visualcrossing.com") return crossing();
     throw new Error(`Unexpected request to ${hostname}`);
   });
   logged = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -98,18 +88,15 @@ test.each<[string, number, Reply]>([
     13,
     () => Response.json({ ...PIRATE, currently: { summary: "Clear", temperature: -999 } }),
   ],
-])("falls back to Visual Crossing when Pirate Weather %s", async (_, latitude, reply) => {
+])("returns 502 without leaking the key when Pirate Weather %s", async (_, latitude, reply) => {
   pirate = reply;
   const response = await get(`/v1/weather?lat=${latitude}&lon=20`);
 
-  expect(response.status).toBe(200);
-  expect(await response.json()).toMatchObject({
-    units: "us",
-    current: { temperature: 50.1, summary: "Overcast" },
-    week: { summary: "Cooling down with a chance of rain on Friday." },
-    days: [{ date: "2026-12-24", summary: "Cloudy skies throughout the day.", high: 55, low: 41.5 }],
-    attribution: { name: "Visual Crossing" },
-  });
+  expect(response.status).toBe(502);
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  expect(await response.json()).toMatchObject({ error: { code: "weather_unavailable" } });
+  expect(logged).toHaveBeenCalledTimes(1);
+  expect(JSON.stringify(logged.mock.calls)).not.toContain("pirate-key");
 });
 
 test("leaves out days with missing values", async () => {
@@ -118,7 +105,6 @@ test("leaves out days with missing values", async () => {
   pirate = () => Response.json({ ...PIRATE, daily: { ...PIRATE.daily, data: days } });
 
   const body = await (await get("/v1/weather?lat=14&lon=20")).json() as WeatherResponse;
-  expect(body.attribution.name).toBe("Pirate Weather");
   expect(body.days).toHaveLength(1);
 });
 
@@ -136,7 +122,7 @@ test("refreshes after 15 minutes, and serves the old forecast if that fails", as
   await get(path);
   vi.setSystemTime(Date.now() + 16 * 60 * 1000);
 
-  pirate = crossing = down;
+  pirate = down;
   const stale = await get(path);
   expect(stale.status).toBe(200);
   expect(stale.headers.get("Cache-Control")).toBe("private, max-age=60");
@@ -152,23 +138,9 @@ test("still works when the cache doesn't", async () => {
   expect(logged).toHaveBeenCalledTimes(2);
 });
 
-test("returns 502 without leaking keys when every provider fails", async () => {
-  pirate = crossing = down;
-  const response = await get("/v1/weather?lat=32&lon=32");
-
-  expect(response.status).toBe(502);
-  expect(response.headers.get("Cache-Control")).toBe("no-store");
-  expect(await response.json()).toMatchObject({ error: { code: "weather_unavailable" } });
-  expect(logged).toHaveBeenCalledTimes(2);
-  expect(JSON.stringify(logged.mock.calls)).not.toMatch(/pirate-key|crossing-key/);
-});
-
-test("skips providers that have no key", async () => {
-  const onlyBackup = await get("/v1/weather?lat=33&lon=33", { env: { PIRATE_WEATHER_API_KEY: undefined } });
-  expect(await onlyBackup.json()).toMatchObject({ attribution: { name: "Visual Crossing" } });
-
-  const noKeys = { PIRATE_WEATHER_API_KEY: undefined, VISUAL_CROSSING_API_KEY: undefined };
-  expect((await get("/v1/weather?lat=34&lon=34", { env: noKeys })).status).toBe(502);
+test("returns 502 when there is no key", async () => {
+  expect((await get("/v1/weather?lat=34&lon=34", { env: { PIRATE_WEATHER_API_KEY: undefined } })).status).toBe(502);
+  expect(logged.mock.calls).toEqual([["Pirate Weather failed: PIRATE_WEATHER_API_KEY is not set"]]);
 });
 
 test("limits uncached requests per IP address", async () => {
@@ -221,6 +193,6 @@ test.each([
 
 test("shows a 404 page for a bad location, and a 502 page when the weather is down", async () => {
   await expect(page("foo", "bar")).rejects.toMatchObject({ init: { status: 404 } });
-  pirate = crossing = down;
+  pirate = down;
   await expect(page("52", "52")).rejects.toMatchObject({ init: { status: 502 } });
 });
