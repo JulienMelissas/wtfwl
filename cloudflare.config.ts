@@ -19,7 +19,6 @@ export default defineConfig(({ isPreview }) => ({
     env: {
       PIRATE_WEATHER_API_KEY: bindings.secret(),
       GOOGLE_PLACES_API_KEY: bindings.secret(),
-      // VISUAL_CROSSING_API_KEY is left out because it's optional, and secrets listed here are required
 
       // Previews have their own, so they can't change what the live site shows
       WEATHER_CACHE: bindings.kv({
