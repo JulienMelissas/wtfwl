@@ -14,7 +14,7 @@ const submit = (headers: HeadersInit) =>
 
 test("remembers the units", async () => {
   const result = await submit({ Accept: "*/*" });
-  expect(result).not.toBeInstanceOf(Response);
+  expect(result).toMatchObject({ data: "si" });
   expect(new Headers(result instanceof Response ? {} : result.init?.headers).get("Set-Cookie")).toMatch(/^units=si; /);
 });
 

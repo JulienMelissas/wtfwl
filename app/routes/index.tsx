@@ -7,7 +7,7 @@ import type { PlaceResponse } from "~/types";
 export default function Index() {
   const navigate = useNavigate();
   const navigation = useNavigation();
-  const [finding, setFinding] = useState<"idle" | "busy" | "failed">("idle");
+  const [finding, setFinding] = useState<"idle" | "busy" | "denied" | "lost">("idle");
   const [searching, setSearching] = useState(false);
 
   // Two decimals is about 1 km, which is plenty for weather
@@ -19,12 +19,15 @@ export default function Index() {
   useEffect(() => () => void attempt.current++, []);
 
   const findMe = () => {
-    if (!navigator.geolocation) return setFinding("failed");
+    if (!navigator.geolocation) return setFinding("lost");
     setFinding("busy");
     const current = ++attempt.current;
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => { if (attempt.current === current) goTo(coords); },
-      () => { if (attempt.current === current) setFinding("failed"); }
+      ({ code, PERMISSION_DENIED }) => {
+        if (attempt.current === current) setFinding(code === PERMISSION_DENIED ? "denied" : "lost");
+      },
+      { timeout: 10_000 }
     );
   };
 
@@ -40,9 +43,9 @@ export default function Index() {
     <>
       <h1>What The Fuck is the Weather Like?</h1>
       <p>
-        {finding === "idle" && <button onClick={findMe}>Find Me.</button>}
-        {finding === "busy" && "Being creepy..."}
-        {finding === "failed" && "Not allowed to find you :("}
+        {finding === "denied" && <>Not allowed to find you :(<br/></>}
+        {finding === "lost" && <>Can't fucking find you.<br/></>}
+        {finding === "busy" ? "Being creepy..." : <button onClick={findMe}>Find Me.</button>}
       </p>
       {searching
         ? <PlaceSearch onSelect={(place) => { attempt.current++; goTo(place); }} />

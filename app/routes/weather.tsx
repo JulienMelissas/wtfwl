@@ -12,8 +12,9 @@ import { getUnits } from "~/units";
 import type { Route } from "./+types/weather";
 
 const CHECK_MS = 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
 /** How old the weather on an open page gets before it loads again. */
-const REFRESH_MS = 60 * 60 * 1000;
+const REFRESH_MS = HOUR_MS;
 
 /** Loads the weather for all of the screens below it. */
 export const loader = async ({ context, params, request }: Route.LoaderArgs) => {
@@ -62,7 +63,7 @@ export function useWeather() {
 
 export default function Weather({ params, loaderData: weather }: Route.ComponentProps) {
   const path = weatherPath(params);
-  const { revalidate } = useRevalidator();
+  const { revalidate, state } = useRevalidator();
   // In the server's HTML, these links would load the weather again too
   const [loaded, setLoaded] = useState(false);
   useEffect(() => setLoaded(true), []);
@@ -82,8 +83,15 @@ export default function Weather({ params, loaderData: weather }: Route.Component
     };
   }, [path, weather, revalidate]);
 
+  // Only changes once a refresh is over, so it doesn't flash while one is loading
+  const [hoursOld, setHoursOld] = useState(0);
+  useEffect(() => {
+    if (state === "idle") setHoursOld(Math.floor((Date.now() - Date.parse(weather.fetchedAt)) / HOUR_MS));
+  }, [state, weather]);
+
   return (
     <>
+      {hoursOld > 0 && <p className="small">This is {hoursOld} fucking {hoursOld === 1 ? "hour" : "hours"} old.</p>}
       <Outlet />
       {/* Loads the other screens' code, so they still open if the connection drops */}
       {loaded && ["", "/forecast", "/play-by-play"].map((screen) => <PrefetchPageLinks key={screen} page={path + screen} />)}
